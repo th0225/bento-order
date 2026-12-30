@@ -158,6 +158,12 @@
     flex: 2;
 }
 
+/* 飯量選單：與餐點同一排 */
+.select-group ::deep .rice-select {
+    flex: 1 1 0;
+    min-width: 62px;
+}
+
 .rest-mode {
     color: var(--mud-palette-text-disabled);
 }
@@ -210,6 +216,12 @@
         flex-direction: column;
     }
 
+    /* 餐點與飯量維持左右並排，格子才不會變高 */
+    .select-group {
+        flex-direction: row;
+        gap: 12px;
+    }
+
     .select-group ::deep .mud-input-control,
     .select-group ::deep .mud-input-control-input-container,
     .select-group ::deep .mud-input.mud-disabled {
@@ -236,5 +248,12 @@
 
     .select-group ::deep .mud-input-control {
         min-width: 0;
+    }
+}
+
+/* 電腦版並排後空間小：滑鼠移入格子或用鍵盤操作時才顯示清除按鈕，平時留給餐點名稱 */
+@media (min-width: 961px) and (hover: hover) {
+    .cell-wrapper:not(:hover):not(:focus-within) ::deep .mud-input-clear-button {
+        display: none;
     }
 }

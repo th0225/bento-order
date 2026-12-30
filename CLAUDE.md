@@ -81,7 +81,8 @@ dotnet ef migrations add <PascalCase名稱>
 - `Users`：`Username` 唯一；`PasswordHash`；`RealName` 是畫面上顯示的姓名；`Role`；`MustChangePassword`。刪除使用者時會一併刪除他今天以後的訂單，過去的訂單保留供結算。
 - `Orders`：`(UserId, OrderDate)` 唯一，每人每天一筆。`UserId` 沒有外鍵。`MealCount` / `HasMeal` 是計算屬性，統計與「是否已訂」都以它為準。
   - 兩個 owned type：`BentoItem`（餐點 1）存在 `BentoName` / `BentoOption` 欄位，`AdditionalBentoItem`（餐點 2）存在 `AddBentoName` / `AddBentoOption` 欄位。
-  - `Option` 目前沒有使用，是為 README 規劃中的飯量功能預留的。
+  - `Option` 是飯量，值定義在 `Models/RiceOptions.cs`（空字串 = 正常、不要飯、飯多、飯少）。舊資料可能有「普」等舊值，讀取時一律經過 `RiceOptions.Normalize`；儲存時由 `BentoDbService` 驗證，沒有餐點就清空飯量。
+  - 每日統計（`GetDailyStatsAsync`）依「餐點＋飯量」分組，統計頁顯示成 `A餐(飯多)`。LINE 訊息（`BentoReportService.BuildReportMessage`）每種餐點一行並附小計，例如 `A餐x8（不要飯x1、飯多x2）`。
 - `LockedDates`：單一日期的鎖定設定，`Date` 唯一，規則見下一節。`Note` 是備註（例如國定假日名稱），顯示在月曆格子；管理員切換鎖定時會保留備註。
   - 國定假日匯入（`Services/HolidayImportService.cs`，在 `/admin/date-manager` 操作）：從政府資料開放平臺（資料集 14718「中華民國政府行政機關辦公日曆表」）下載該年度 CSV，或由管理員上傳同一份 CSV。平日放假 → `IsLocked = true`，週末上班（補班）→ `IsLocked = false`，其他日期不動。
 - `SystemConfig`：key/value 設定，`Key` 唯一，可用的 key 定義在 `Models/AppConstants.cs` 的 `ConfigKeys`（LINE Token、兩個群組 ID、每日統計標題）。
@@ -94,7 +95,6 @@ dotnet ef migrations add <PascalCase名稱>
 - 刪除（`DeleteMealTypeAsync`）：今天以後還有訂單用到時拒絕；只有過去訂單用到時可刪，歷史保留原名稱。
 - 儲存訂單（`UpsertOrderAsync`）：餐點名稱必須是空白、現有的種類，或這筆訂單原本的值。
 - 頁面讀一次 `GetMealTypesAsync()`，再用 `MealTypes` 參數傳給 `CalendarCell`；已被刪除但訂單仍在用的名稱，會額外加進下拉選項以便顯示。
-- `Models/MealProvider.cs` 只剩飯量選項（`GetMealOptions`），為 README 規劃中的飯量功能保留。
 
 ### 訂餐鎖定規則（核心商業邏輯）
 

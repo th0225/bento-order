@@ -262,6 +262,8 @@ public class BentoDbService
     {
         var orderDate = order.OrderDate.Date;
         order.OrderDate = orderDate;
+        NormalizeRiceOption(order.BentoItem);
+        NormalizeRiceOption(order.AdditionalBentoItem);
 
         using (var db = _dbFactory.CreateDbContext())
         {
@@ -333,6 +335,28 @@ public class BentoDbService
         await db.SaveChangesAsync();
     }
 
+    // 飯量整理成標準值；沒有餐點就不保留飯量，不認得的值則拒絕
+    private static void NormalizeRiceOption(BentoItem? item)
+    {
+        if (item != null)
+        {
+            item.Option = ValidRiceOption(item.Name, item.Option);
+        }
+    }
+
+    private static string ValidRiceOption(string mealName, string? option)
+    {
+        if (string.IsNullOrEmpty(mealName))
+        {
+            return RiceOptions.Normal;
+        }
+
+        var normalized = RiceOptions.Normalize(option);
+        return RiceOptions.IsValid(normalized)
+            ? normalized
+            : throw new InvalidOperationException($"飯量「{option}」不存在。");
+    }
+
     private static BentoItem CopyItem(BentoItem? item) => new()
     {
         Name = item?.Name ?? string.Empty,
@@ -349,7 +373,9 @@ public class BentoDbService
     // overwrite = false 時，已經有訂餐的日子不變。
     public async Task<BatchOrderResult> BatchUpsertOrdersAsync(int userId,
         int year, int month, IReadOnlyCollection<DayOfWeek> daysOfWeek,
-        string mealName, string addMealName, bool overwrite)
+        string mealName, string addMealName, bool overwrite,
+        string riceOption = RiceOptions.Normal,
+        string addRiceOption = RiceOptions.Normal)
     {
         mealName = mealName?.Trim() ?? string.Empty;
         addMealName = addMealName?.Trim() ?? string.Empty;
@@ -358,6 +384,9 @@ public class BentoDbService
         {
             throw new InvalidOperationException("請選擇餐點 1。");
         }
+
+        riceOption = ValidRiceOption(mealName, riceOption);
+        addRiceOption = ValidRiceOption(addMealName, addRiceOption);
 
         var start = new DateTime(year, month, 1);
         var end = start.AddMonths(1);
@@ -415,16 +444,22 @@ public class BentoDbService
                 {
                     UserId = userId,
                     OrderDate = date,
-                    BentoItem = new() { Name = mealName },
-                    AdditionalBentoItem = new() { Name = addMealName }
+                    BentoItem = new() { Name = mealName, Option = riceOption },
+                    AdditionalBentoItem = new()
+                    {
+                        Name = addMealName,
+                        Option = addRiceOption
+                    }
                 });
             }
             else
             {
                 existing.BentoItem ??= new();
                 existing.BentoItem.Name = mealName;
+                existing.BentoItem.Option = riceOption;
                 existing.AdditionalBentoItem ??= new();
                 existing.AdditionalBentoItem.Name = addMealName;
+                existing.AdditionalBentoItem.Option = addRiceOption;
             }
 
             applied++;
@@ -465,7 +500,7 @@ public class BentoDbService
             .ToListAsync();
     }
 
-    // 取得每日各項餐點統計(A餐x1, B餐x2,...)
+    // 取得每日各項餐點統計，同一餐點依飯量分開計算(A餐x1, A餐(飯多)x2,...)
     public async Task<List<OrderCount>> GetDailyStatsAsync(DateTime date)
     {
         using var db = _dbFactory.CreateDbContext();
@@ -474,13 +509,15 @@ public class BentoDbService
         return orders
             .SelectMany(o => new[] { o.BentoItem, o.AdditionalBentoItem })
             .Where(i => !string.IsNullOrEmpty(i?.Name))
-            .GroupBy(i => i!.Name)
+            .GroupBy(i => (i!.Name, Option: RiceOptions.Normalize(i.Option)))
             .Select(g => new OrderCount
             {
-                MealName = g.Key,
+                MealName = g.Key.Name,
+                Option = g.Key.Option,
                 Count = g.Count()
             })
             .OrderBy(x => x.MealName)
+            .ThenBy(x => RiceOptions.SortOrder(x.Option))
             .ToList();
     }
 

@@ -45,7 +45,7 @@
             <div class="meal-section">
                 <div class="select-group">
                     @* @key 改變時重建選單：選「新增第二份」後讓選單回到原本的餐點 *@
-                    <MudSelect T="string" Placeholder="餐點" Dense Clearable
+                    <MudSelect T="string" RelativeWidth="DropdownWidth.Adaptive" Placeholder="餐點" Dense Clearable
                         @key="_meal1SelectKey"
                         Variant="Variant.Text" Margin="Margin.Dense"
                         Class="flex-grow-2" Disabled="@_isFinalLocked"
@@ -63,6 +63,20 @@
                             </MudSelectItem>
                         }
                     </MudSelect>
+                    @if (!string.IsNullOrEmpty(_bentoName))
+                    {
+                        <MudSelect T="string" RelativeWidth="DropdownWidth.Adaptive" Dense
+                            Variant="Variant.Text" Margin="Margin.Dense"
+                            Class="rice-select" Disabled="@_isFinalLocked"
+                            Value="@RiceOptions.ToLabel(_riceOption)"
+                            ValueChanged="@((string val) =>
+                                OnRiceChanged(val, isAdditional: false))">
+                            @foreach (var label in RiceOptions.Labels)
+                            {
+                                <MudSelectItem Value="@label" />
+                            }
+                        </MudSelect>
+                    }
                 </div>
             </div>
 
@@ -81,7 +95,7 @@
                 </div>
                 <div class="select-group">
                     @* 不加 Clearable：用標籤旁的 ✕ 取消（清除並收起） *@
-                    <MudSelect T="string" Placeholder="餐點" Dense
+                    <MudSelect T="string" RelativeWidth="DropdownWidth.Adaptive" Placeholder="餐點" Dense
                         Variant="Variant.Text" Margin="Margin.Dense"
                         Class="flex-grow-2" Disabled="@_isFinalLocked"
                         Value="@_addBentoName"
@@ -92,6 +106,20 @@
                             <MudSelectItem Value="@type" />
                         }
                     </MudSelect>
+                    @if (!string.IsNullOrEmpty(_addBentoName))
+                    {
+                        <MudSelect T="string" RelativeWidth="DropdownWidth.Adaptive" Dense
+                            Variant="Variant.Text" Margin="Margin.Dense"
+                            Class="rice-select" Disabled="@_isFinalLocked"
+                            Value="@RiceOptions.ToLabel(_addRiceOption)"
+                            ValueChanged="@((string val) =>
+                                OnRiceChanged(val, isAdditional: true))">
+                            @foreach (var label in RiceOptions.Labels)
+                            {
+                                <MudSelectItem Value="@label" />
+                            }
+                        </MudSelect>
+                    }
                 </div>
             </div>
             }
@@ -149,9 +177,14 @@
     // 畫面上目前選的餐點
     private string _bentoName = string.Empty;
     private string _addBentoName = string.Empty;
-    // 最後一次成功儲存的餐點，儲存失敗時還原
+    // 畫面上目前選的飯量（RiceOptions，空字串 = 正常）
+    private string _riceOption = RiceOptions.Normal;
+    private string _addRiceOption = RiceOptions.Normal;
+    // 最後一次成功儲存的餐點與飯量，儲存失敗時還原
     private string _savedBentoName = string.Empty;
     private string _savedAddBentoName = string.Empty;
+    private string _savedRiceOption = RiceOptions.Normal;
+    private string _savedAddRiceOption = RiceOptions.Normal;
     // 該日期的鎖定紀錄（管理員切換後就地更新）
     private LockedDate? _lockRecord;
 
@@ -159,14 +192,21 @@
     {
         var incomingName = Order?.BentoItem?.Name ?? string.Empty;
         var incomingAddName = Order?.AdditionalBentoItem?.Name ?? string.Empty;
+        var incomingRice = RiceOptions.Normalize(Order?.BentoItem?.Option);
+        var incomingAddRice =
+            RiceOptions.Normalize(Order?.AdditionalBentoItem?.Option);
 
         // 第一次，或傳入的訂單與最後儲存的不同（例如批次訂餐後重新讀取）才重設畫面上的值；
         // 自己剛儲存後頁面重新渲染時，不要蓋掉使用者正在編輯的內容（例如剛展開的餐點2）
         if (!_initialized || incomingName != _savedBentoName ||
-            incomingAddName != _savedAddBentoName)
+            incomingAddName != _savedAddBentoName ||
+            incomingRice != _savedRiceOption ||
+            incomingAddRice != _savedAddRiceOption)
         {
             _bentoName = _savedBentoName = incomingName;
             _addBentoName = _savedAddBentoName = incomingAddName;
+            _riceOption = _savedRiceOption = incomingRice;
+            _addRiceOption = _savedAddRiceOption = incomingAddRice;
             _showSecond = !string.IsNullOrEmpty(_addBentoName);
             _initialized = true;
         }
@@ -296,6 +336,36 @@
             _bentoName = value ?? string.Empty;
         }
 
+        // 清除餐點時飯量也恢復正常
+        if (string.IsNullOrEmpty(_bentoName))
+        {
+            _riceOption = RiceOptions.Normal;
+        }
+        if (string.IsNullOrEmpty(_addBentoName))
+        {
+            _addRiceOption = RiceOptions.Normal;
+        }
+
+        await SaveIfUnlockedAsync();
+    }
+
+    private async Task OnRiceChanged(string? label, bool isAdditional)
+    {
+        var option = RiceOptions.Normalize(label);
+        if (isAdditional)
+        {
+            _addRiceOption = option;
+        }
+        else
+        {
+            _riceOption = option;
+        }
+
+        await SaveIfUnlockedAsync();
+    }
+
+    private async Task SaveIfUnlockedAsync()
+    {
         // 頁面開著時可能已超過截止時間，選餐當下再檢查一次
         if (!GlobalState.IsAdmin && !IsEditMode &&
             OrderLockPolicy.IsLocked(Date, AppTime.Now, _lockRecord))
@@ -321,8 +391,12 @@
             UserId = GlobalState.IsAdmin ?
                 TargetUserId : GlobalState.CurrentUser!.Id,
             OrderDate = Date.Date,
-            BentoItem = new() { Name = _bentoName },
-            AdditionalBentoItem = new() { Name = _addBentoName }
+            BentoItem = new() { Name = _bentoName, Option = _riceOption },
+            AdditionalBentoItem = new()
+            {
+                Name = _addBentoName,
+                Option = _addRiceOption
+            }
         };
 
         try
@@ -332,6 +406,8 @@
 
             _savedBentoName = order.BentoItem.Name;
             _savedAddBentoName = order.AdditionalBentoItem.Name;
+            _savedRiceOption = order.BentoItem.Option;
+            _savedAddRiceOption = order.AdditionalBentoItem.Option;
             _ = FlashSavedAsync();
             await OnOrderSaved.InvokeAsync(order);
         }
@@ -362,11 +438,13 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    // 還原成最後一次成功儲存的餐點
+    // 還原成最後一次成功儲存的餐點與飯量
     private void RevertToSaved()
     {
         _bentoName = _savedBentoName;
         _addBentoName = _savedAddBentoName;
+        _riceOption = _savedRiceOption;
+        _addRiceOption = _savedAddRiceOption;
         // 還原後餐點2有值就要顯示（例如清除餐點2失敗）
         if (!string.IsNullOrEmpty(_addBentoName))
         {

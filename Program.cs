@@ -51,9 +51,6 @@ builder.Services.AddScoped<HolidayImportService>();
 builder.Services.AddSingleton<BackupService>();
 builder.Services.AddHostedService<BackupBackgroundService>();
 
-// 餐點資料
-builder.Services.AddSingleton<IMealProvider, MealProvider>();
-
 // 排程：每日 09:05 統計、每月 28 日提醒
 builder.Services.AddHostedService<OrderReportService>();
 builder.Services.AddHostedService<NotifyOrderService>();

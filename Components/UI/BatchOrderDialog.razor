@@ -21,6 +21,14 @@
             }
         </MudSelect>
 
+        <MudSelect T="string" @bind-Value="_rice" Label="餐點 1 飯量"
+            Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-4">
+            @foreach (var label in RiceOptions.Labels)
+            {
+                <MudSelectItem Value="@label" />
+            }
+        </MudSelect>
+
         <MudSelect T="string" @bind-Value="_addMeal" Label="餐點 2（可不選）"
             Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-4"
             Clearable>
@@ -29,6 +37,17 @@
                 <MudSelectItem Value="@type" />
             }
         </MudSelect>
+
+        @if (!string.IsNullOrEmpty(_addMeal))
+        {
+            <MudSelect T="string" @bind-Value="_addRice" Label="餐點 2 飯量"
+                Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-4">
+                @foreach (var label in RiceOptions.Labels)
+                {
+                    <MudSelectItem Value="@label" />
+                }
+            </MudSelect>
+        }
 
         <MudText Typo="Typo.subtitle2" Class="mt-4">套用在每週的</MudText>
         <MudChipSet T="DayOfWeek" @bind-SelectedValues="_days"
@@ -79,6 +98,9 @@
 
     private string _meal = string.Empty;
     private string _addMeal = string.Empty;
+    // 飯量選單的顯示文字，儲存時由 service 轉成 RiceOptions 的值
+    private string _rice = RiceOptions.NormalLabel;
+    private string _addRice = RiceOptions.NormalLabel;
     private IReadOnlyCollection<DayOfWeek> _days =
     [
         DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
@@ -96,7 +118,8 @@
         {
             var result = await BentoDbService.BatchUpsertOrdersAsync(
                 GlobalState.CurrentUser!.Id, Month.Year, Month.Month, _days,
-                _meal, _addMeal ?? string.Empty, _overwrite);
+                _meal, _addMeal ?? string.Empty, _overwrite,
+                _rice, _addRice);
 
             var message = $"已套用 {result.Applied} 天";
             if (result.SkippedLocked > 0)

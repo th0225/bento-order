@@ -11,4 +11,4 @@
 ## 刻意保留
 
 - **餐點名稱以字串存入訂單**（`"A餐"` 等）：改成 ID 會牽涉所有歷史資料。目前由 `BentoDbService` 在改名時一併更新訂單、刪除時檢查今天以後的訂單來維持一致。
-- **`BentoItem.Option`、`MealProvider.GetMealOptions`**：README 規劃中的飯量功能會用到。
+- **飯量舊值**：早期訂單的 `Option` 可能是「普」等舊值，沒有改寫資料，由 `RiceOptions.Normalize` 在讀取時轉換。

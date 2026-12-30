@@ -141,6 +141,56 @@ public class BentoDbServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task 飯量_儲存並依飯量分開統計_舊值視為正常()
+    {
+        var u1 = await AddUserAsync("u1");
+        var u2 = await AddUserAsync("u2");
+        var u3 = await AddUserAsync("u3");
+        var date = NextOpenWeekday();
+
+        var order = NewOrder(u1.Id, date, "A餐", "A餐");
+        order.BentoItem!.Option = RiceOptions.More;
+        order.AdditionalBentoItem!.Option = RiceOptions.NoRice;
+        await _service.UpsertOrderAsync(order, false);
+        await _service.UpsertOrderAsync(NewOrder(u2.Id, date, "A餐"), false);
+
+        // 早期資料的「普」
+        using (var db = _db.CreateDbContext())
+        {
+            var legacy = NewOrder(u3.Id, date, "A餐");
+            legacy.BentoItem!.Option = "普";
+            db.Orders.Add(legacy);
+            await db.SaveChangesAsync();
+        }
+
+        var saved = await _service.GetOrderByUserAsync(u1.Id, date);
+        Assert.Equal(RiceOptions.More, saved!.BentoItem!.Option);
+        Assert.Equal(RiceOptions.NoRice, saved.AdditionalBentoItem!.Option);
+
+        var stats = await _service.GetDailyStatsAsync(date);
+        Assert.Equal(["A餐x2", "A餐(不要飯)x1", "A餐(飯多)x1"],
+            stats.Select(s => $"{s.DisplayName}x{s.Count}"));
+    }
+
+    [Fact]
+    public async Task 飯量_不存在的值拒絕_沒有餐點時清空()
+    {
+        var user = await AddUserAsync("u1");
+        var date = NextOpenWeekday();
+
+        var invalid = NewOrder(user.Id, date, "A餐");
+        invalid.BentoItem!.Option = "超大碗";
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.UpsertOrderAsync(invalid, false));
+
+        var empty = NewOrder(user.Id, date, "A餐");
+        empty.AdditionalBentoItem!.Option = RiceOptions.Less;
+        await _service.UpsertOrderAsync(empty, false);
+        var saved = await _service.GetOrderByUserAsync(user.Id, date);
+        Assert.Equal(RiceOptions.Normal, saved!.AdditionalBentoItem!.Option);
+    }
+
+    [Fact]
     public async Task 每日明細_清空餐點視為未訂()
     {
         var user = await AddUserAsync("u1");

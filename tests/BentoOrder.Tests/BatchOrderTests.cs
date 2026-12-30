@@ -136,6 +136,32 @@ public class BatchOrderTests : IDisposable
     }
 
     [Fact]
+    public async Task 套用飯量_覆蓋時一併更新()
+    {
+        var userId = await AddUserAsync();
+        await _service.BatchUpsertOrdersAsync(userId, _month.Year, _month.Month,
+            Weekdays, "A餐", "B餐", false, RiceOptions.Less, RiceOptions.NoRice);
+
+        var orders = await _service.GetOrdersByMonthUserAsync(
+            _month.Year, _month.Month, userId);
+        Assert.NotEmpty(orders);
+        Assert.All(orders, o =>
+        {
+            Assert.Equal(RiceOptions.Less, o.BentoItem!.Option);
+            Assert.Equal(RiceOptions.NoRice, o.AdditionalBentoItem!.Option);
+        });
+
+        await BatchAsync(userId, Weekdays, "A餐", overwrite: true);
+        orders = await _service.GetOrdersByMonthUserAsync(
+            _month.Year, _month.Month, userId);
+        Assert.All(orders, o =>
+        {
+            Assert.Equal(RiceOptions.Normal, o.BentoItem!.Option);
+            Assert.Equal(RiceOptions.Normal, o.AdditionalBentoItem!.Option);
+        });
+    }
+
+    [Fact]
     public async Task 餐點不存在或未選_拒絕()
     {
         var userId = await AddUserAsync();

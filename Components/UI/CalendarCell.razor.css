@@ -195,7 +195,29 @@
         flex: 0 0 34%;
         min-width: 0;
         justify-content: flex-start;
-        gap: 6px;
+        flex-wrap: wrap;       /* 一行放不下時，狀態文字換到日期下方，不截斷 */
+        gap: 0 6px;
+    }
+
+    /* 沒有餐點的頁面（日期鎖定）：日期區使用整行寬度 */
+    .cell-header:only-child {
+        flex: 1 1 auto;
+    }
+
+    /* 備註與「已儲存」排在「今天」之後，優先由它們換行；超過整行才以…截斷 */
+    .day-note,
+    .saved-check {
+        order: 1;
+    }
+
+    .day-note {
+        flex: 0 1 auto;
+        max-width: 100%;
+        margin: 0;
+    }
+
+    .today-tag {
+        margin-left: 0;        /* 間距由 gap 提供 */
     }
 
     .day-week {

@@ -4,12 +4,12 @@ using Microsoft.Data.Sqlite;
 
 namespace bento_order.Services;
 
-// 資料備份：資料庫（以 VACUUM INTO 產生一致的快照，網站運作中也安全）與每月菜單，
+// 資料備份：資料庫（以 VACUUM INTO 產生一致的快照，網站運作中也安全）、每月菜單與便當登記表，
 // 壓縮成 backups/backup-yyyyMMdd-HHmmss.zip，保留 RetentionDays 天。
 // 每天由 BackupBackgroundService 自動執行，也可在 /admin/backups 手動執行與下載。
 //
 // 還原：停止服務 → 解壓縮 → 用 app.db 取代原資料庫、刪除 app.db-wal / app.db-shm、
-// 把 menus/ 放回原位 → 啟動服務（詳見 docs/backup-restore.md）。
+// 把 menus/、registers/ 放回原位 → 啟動服務（詳見 docs/backup-restore.md）。
 public class BackupService
 {
     public const int RetentionDays = 30;
@@ -118,7 +118,7 @@ public class BackupService
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
-            // 壓縮：app.db + menus/
+            // 壓縮：app.db + menus/ + registers/
             using (var zip = ZipFile.Open(tempZip, ZipArchiveMode.Create))
             {
                 zip.CreateEntryFromFile(tempDb, "app.db",
@@ -131,6 +131,18 @@ public class BackupService
                     {
                         zip.CreateEntryFromFile(file,
                             $"menus/{Path.GetFileName(file)}",
+                            CompressionLevel.Fastest);
+                    }
+                }
+
+                // 登記表保留各月當時的廠商與單價，無法只靠資料庫重新產生
+                if (Directory.Exists(_appPaths.RegisterDirectory))
+                {
+                    foreach (var file in Directory.GetFiles(
+                        _appPaths.RegisterDirectory, "*.xlsx"))
+                    {
+                        zip.CreateEntryFromFile(file,
+                            $"registers/{Path.GetFileName(file)}",
                             CompressionLevel.Fastest);
                     }
                 }

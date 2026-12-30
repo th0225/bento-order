@@ -60,6 +60,9 @@ builder.Services.AddHostedService<BackupBackgroundService>();
 // 排程：每日 09:05 統計、每月 28 日提醒
 builder.Services.AddHostedService<OrderReportService>();
 builder.Services.AddHostedService<NotifyOrderService>();
+// 便當登記表（Excel）：每月 26 日產生
+builder.Services.AddScoped<BentoRegisterService>();
+builder.Services.AddHostedService<BentoRegisterBackgroundService>();
 
 // Cookie 驗證
 builder.Services.AddAuthentication(options =>
@@ -247,6 +250,18 @@ app.MapGet("/admin/backup-file/{name}", (string name,
     return path == null
         ? Results.NotFound()
         : Results.File(path, "application/zip", name);
+}).RequireAuthorization(policy => policy.RequireRole(Roles.Admin));
+
+// 下載便當登記表（僅管理員）
+app.MapGet("/admin/register-file/{year:int}", (int year,
+    BentoRegisterService registerService) =>
+{
+    var path = registerService.GetPath(year);
+    return path == null
+        ? Results.NotFound()
+        : Results.File(path,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            BentoRegisterService.FileName(year));
 }).RequireAuthorization(policy => policy.RequireRole(Roles.Admin));
 
 // --- 4. 端點對應 ---

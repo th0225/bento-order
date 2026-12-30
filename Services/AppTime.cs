@@ -7,8 +7,10 @@ public static class AppTime
     private static readonly TimeZoneInfo Zone =
         TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei");
 
-    public static DateTime Now =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, Zone);
+    public static DateTime Now => FromUtc(DateTime.UtcNow);
+
+    public static DateTime FromUtc(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(utc, Zone);
 
     public static DateTime Today => Now.Date;
 }

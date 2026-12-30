@@ -18,4 +18,7 @@ public static class ConfigKeys
     public const string LineOrderId = "LineOrderId";
     // 每日訂餐統計訊息的標題
     public const string LineReportTitle = "LineReportTitle";
+    // 便當登記表（Excel）的廠商名稱與午餐單價
+    public const string RegisterVendor = "RegisterVendor";
+    public const string RegisterLunchPrice = "RegisterLunchPrice";
 }

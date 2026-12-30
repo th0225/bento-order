@@ -4,11 +4,12 @@ namespace bento_order.Services;
 //
 // 設定 DataDirectory（appsettings 或環境變數 DataDirectory）時：
 //   資料庫 = {DataDirectory}/app.db，菜單 = {DataDirectory}/menus/yyyy-MM.jpg，
-//   備份 = {DataDirectory}/backups/
+//   備份 = {DataDirectory}/backups/，便當登記表 = {DataDirectory}/registers/
 //   建議正式機設定在發佈資料夾之外，重新部署才不會被覆蓋。
 // 沒有設定時（相容既有部署）：
 //   資料庫 = ConnectionStrings:DefaultConnection（相對路徑以 ContentRootPath 為準），
-//   菜單 = 資料庫所在資料夾/menus/yyyy-MM.jpg，備份 = 資料庫所在資料夾/backups/
+//   菜單 = 資料庫所在資料夾/menus/yyyy-MM.jpg，備份 = 資料庫所在資料夾/backups/，
+//   便當登記表 = 資料庫所在資料夾/registers/
 //
 // 舊版只有一張菜單（LegacyMenuFilePath），由 MenuService 在啟動時搬到對應月份。
 public class AppPaths
@@ -20,6 +21,8 @@ public class AppPaths
     public string LegacyMenuFilePath { get; }
     // 每日備份的資料夾（與資料庫放在一起）
     public string BackupDirectory { get; }
+    // 便當登記表（Excel）的資料夾
+    public string RegisterDirectory { get; }
 
     public AppPaths(IConfiguration configuration, IWebHostEnvironment env)
     {
@@ -35,6 +38,7 @@ public class AppPaths
                 $"Data Source={Path.Combine(dataDirectory, "app.db")}";
             MenuDirectory = Path.Combine(dataDirectory, "menus");
             BackupDirectory = Path.Combine(dataDirectory, "backups");
+            RegisterDirectory = Path.Combine(dataDirectory, "registers");
             LegacyMenuFilePath = Path.Combine(dataDirectory, "menu.jpg");
             return;
         }
@@ -52,6 +56,7 @@ public class AppPaths
         ConnectionString = builder.ToString();
         MenuDirectory = Path.Combine(dbDirectory, "menus");
         BackupDirectory = Path.Combine(dbDirectory, "backups");
+        RegisterDirectory = Path.Combine(dbDirectory, "registers");
         LegacyMenuFilePath = Path.Combine(
             env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"),
             "menu.jpg");

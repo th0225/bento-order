@@ -7,6 +7,7 @@
 - 檔名：`backup-yyyyMMdd-HHmmss.zip`，內容：
   - `app.db`：資料庫完整副本（以 SQLite `VACUUM INTO` 產生，網站運作中備份也一致）
   - `menus/`：每月菜單圖片
+  - `registers/`：便當登記表（Excel）
 - 管理員可在「資料備份」頁（`/admin/backups`）立即備份、查看與下載備份檔。
 - 備份失敗時會寫入伺服器 log，並在「資料備份」頁顯示失敗訊息；請不定期進去確認最近一次備份是否成功。
 
@@ -22,7 +23,7 @@
 
    ```bash
    cd <資料庫所在資料夾>        # 例如發佈資料夾下的 database/
-   mkdir -p ../before-restore && cp -a app.db* menus ../before-restore/
+   mkdir -p ../before-restore && cp -a app.db* menus registers ../before-restore/
    ```
 
 3. 解壓縮要還原的備份，取代資料庫並刪除 WAL 檔：
@@ -32,6 +33,7 @@
    cp /tmp/restore/app.db app.db
    rm -f app.db-wal app.db-shm
    cp -a /tmp/restore/menus/. menus/
+   mkdir -p registers && cp -a /tmp/restore/registers/. registers/   # 較舊的備份沒有這個資料夾，可略過
    ```
 
    > 一定要刪除 `app.db-wal`、`app.db-shm`，否則 SQLite 可能把舊的 WAL 套用到還原後的資料庫。

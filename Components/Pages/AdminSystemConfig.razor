@@ -46,6 +46,18 @@
             Placeholder="@BentoReportService.DefaultReportTitle"
             HelperText="@($"留空時使用「{BentoReportService.DefaultReportTitle}」")" />
 
+        <MudTextField @bind-Value="@_registerVendor" Class="mt-4"
+            Label="便當登記表：廠商名稱" Variant="Variant.Outlined"
+            Margin="Margin.Dense"
+            Placeholder="@BentoRegisterService.DefaultVendor"
+            HelperText="@($"留空時使用「{BentoRegisterService.DefaultVendor}」；只影響之後產生的月份")" />
+
+        <MudTextField @bind-Value="@_registerLunchPrice" Class="mt-4"
+            Label="便當登記表：午餐單價（元）" Variant="Variant.Outlined"
+            Margin="Margin.Dense" InputMode="InputMode.numeric"
+            Placeholder="@BentoRegisterService.DefaultLunchPrice.ToString()"
+            HelperText="@($"留空時使用 {BentoRegisterService.DefaultLunchPrice}；只影響之後產生的月份")" />
+
         <MudGrid Class="mt-4">
             <MudItem xs="12" sm="3">
                 <MudButton Color="Color.Primary" Variant="Variant.Filled"
@@ -82,6 +94,8 @@
     private string? _lineId = string.Empty;
     private string? _lineOrderId = string.Empty;
     private string? _lineReportTitle = string.Empty;
+    private string? _registerVendor = string.Empty;
+    private string? _registerLunchPrice = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -97,6 +111,13 @@
 
     private async Task SaveConfigAsync()
     {
+        if (!string.IsNullOrWhiteSpace(_registerLunchPrice) &&
+            !BentoRegisterService.TryParsePrice(_registerLunchPrice.Trim(), out _))
+        {
+            Snackbar.Add("午餐單價必須是大於 0 的整數", Severity.Error);
+            return;
+        }
+
         try
         {
             var values = new Dictionary<string, string?>
@@ -104,7 +125,9 @@
                 [ConfigKeys.LineId] = _lineId,
                 [ConfigKeys.LineOrderId] = _lineOrderId,
                 [ConfigKeys.LineAccessToken] = _lineAccessToken,
-                [ConfigKeys.LineReportTitle] = _lineReportTitle
+                [ConfigKeys.LineReportTitle] = _lineReportTitle,
+                [ConfigKeys.RegisterVendor] = _registerVendor,
+                [ConfigKeys.RegisterLunchPrice] = _registerLunchPrice
             };
 
             foreach (var (key, value) in values)
@@ -135,6 +158,8 @@
         _lineId = Get(ConfigKeys.LineId);
         _lineOrderId = Get(ConfigKeys.LineOrderId);
         _lineReportTitle = Get(ConfigKeys.LineReportTitle);
+        _registerVendor = Get(ConfigKeys.RegisterVendor);
+        _registerLunchPrice = Get(ConfigKeys.RegisterLunchPrice);
     }
 
     private async Task SendTestLineMessage()

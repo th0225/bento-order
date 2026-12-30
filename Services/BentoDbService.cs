@@ -536,6 +536,38 @@ public class BentoDbService
         return orders.Sum(o => o.MealCount);
     }
 
+    // 期間內被鎖定的日期（含起訖日），例如國定假日
+    public async Task<HashSet<DateTime>> GetLockedDaysAsync(
+        DateTime start, DateTime end)
+    {
+        var from = start.Date;
+        var to = end.Date.AddDays(1);
+
+        using var db = _dbFactory.CreateDbContext();
+        return await db.LockedDates
+            .Where(l => l.IsLocked && l.Date >= from && l.Date < to)
+            .Select(l => l.Date)
+            .ToHashSetAsync();
+    }
+
+    // 期間內每天的餐點份數（含起訖日），沒有人訂餐的日子不在結果中
+    public async Task<Dictionary<DateTime, int>> GetDailyMealCountsAsync(
+        DateTime start, DateTime end)
+    {
+        var from = start.Date;
+        var to = end.Date.AddDays(1);
+
+        using var db = _dbFactory.CreateDbContext();
+        var orders = await db.Orders
+            .Where(o => o.OrderDate >= from && o.OrderDate < to)
+            .ToListAsync();
+
+        return orders
+            .Where(o => o.HasMeal)
+            .GroupBy(o => o.OrderDate.Date)
+            .ToDictionary(g => g.Key, g => g.Sum(o => o.MealCount));
+    }
+
     public async Task<List<UserOrderDisplay>> GetDailyDetailAsync(
         DateTime date)
     {

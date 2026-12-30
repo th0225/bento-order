@@ -5,14 +5,14 @@
 @inject BackupService BackupService
 @inject ISnackbar Snackbar
 
-@* 資料備份：每天 03:00 自動備份（資料庫 + 每月菜單），保留 30 天 *@
+@* 資料備份：每天 03:00 自動備份（資料庫 + 每月菜單 + 便當登記表），保留 30 天 *@
 <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-2">
     <MudPaper Class="pa-4 mb-4" Style="background-color: var(--bento-panel-bg);">
         <MudText Typo="Typo.subtitle1" Style="font-weight: 800;">
             資料備份
         </MudText>
         <MudText Typo="Typo.body2" Class="mt-1">
-            每天 03:00 自動備份資料庫與每月菜單，保留最近
+            每天 03:00 自動備份資料庫、每月菜單與便當登記表，保留最近
             @BackupService.RetentionDays 天。備份與資料庫在同一台主機，
             建議不定期下載一份存到其他地方。
         </MudText>

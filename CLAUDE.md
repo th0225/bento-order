@@ -132,6 +132,14 @@ dotnet ef migrations add <PascalCase名稱>
 - 兩者都可以在 `/admin/system-config` 手動觸發。推播使用 `Line.Messaging` 套件呼叫 Messaging API 的 push，不是已停止服務的 LINE Notify。
 - 每日統計訊息的標題可在設定頁修改（`ConfigKeys.LineReportTitle`），沒設定時用 `BentoReportService.DefaultReportTitle`。
 
+### 便當登記表（Excel）
+
+- `Services/BentoRegisterService.cs`：用 ClosedXML 產生 `registers/35路廠(新技術)便當登記表{年}.xlsx`，每個結算週期一張工作表，版面沿用公司原本手動填寫的檔案。
+- 結算週期（上月 26 日～當月 25 日）定義在 `Models/SettlementPeriod.cs`，統計頁的預設區間也用它。1 月的週期從去年 12/26 開始，放在新年度的檔案。
+- `BentoRegisterBackgroundService`：啟動時與每天 00:30 檢查，最近結束的週期還沒產生才產生，所以平常是每月 26 日產生，停機錯過時會自動補上。
+- 重新產生（`/admin/stats`）只取代該月的工作表。廠商名稱與午餐單價（`ConfigKeys.RegisterVendor` / `RegisterLunchPrice`）只影響之後產生的工作表，過去月份保留當時的值，因此備份也包含 `registers/`。
+- 系統沒有加班便當的訂單，「加班」欄留空供人工填寫。
+
 ### 時間
 
 「現在」與「今天」一律用 `Services/AppTime.cs`（固定以 Asia/Taipei 計算），不受伺服器時區影響。不要直接用 `DateTime.Now` / `DateTime.Today`。
@@ -142,6 +150,7 @@ dotnet ef migrations add <PascalCase名稱>
 
 - 設定 `DataDirectory`（appsettings 或環境變數）時：資料庫是 `{DataDirectory}/app.db`，菜單在 `{DataDirectory}/menus/`。正式機建議設在發佈資料夾之外。
 - 沒設定時：資料庫沿用 `ConnectionStrings:DefaultConnection`，菜單在資料庫所在資料夾的 `menus/`。
+- 備份（`backups/`）與便當登記表（`registers/`）和 `menus/` 放在同一層。
 
 每月菜單（`Services/MenuService.cs`，singleton）：
 
@@ -152,7 +161,7 @@ dotnet ef migrations add <PascalCase名稱>
 
 ### 資料備份
 
-- `Services/BackupService.cs`（singleton）：以 `VACUUM INTO` 備份資料庫，連同 `menus/` 壓縮成 `backups/backup-yyyyMMdd-HHmmss.zip`，保留 30 天。不要改成直接複製 `app.db`，因為資料庫開著時最新資料可能還在 WAL 檔。
+- `Services/BackupService.cs`（singleton）：以 `VACUUM INTO` 備份資料庫，連同 `menus/`、`registers/` 壓縮成 `backups/backup-yyyyMMdd-HHmmss.zip`，保留 30 天。不要改成直接複製 `app.db`，因為資料庫開著時最新資料可能還在 WAL 檔。
 - `BackupBackgroundService`：每天 03:00（台灣時間）執行。失敗時寫入 log，`/admin/backups` 會顯示最近一次的結果（沒有主動通知）。
 - `/admin/backups` 可立即備份與下載；下載端點 `/admin/backup-file/{name}` 只限管理員，檔名由 `BackupService.GetPath` 檢查以防路徑穿越。
 - 還原步驟與異地備份建議見 [docs/backup-restore.md](docs/backup-restore.md)。

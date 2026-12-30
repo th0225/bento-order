@@ -3,6 +3,7 @@
 @using bento_order.Services
 
 @inject BentoDbService BentoDbService
+@inject BentoRegisterService RegisterService
 @inject ISnackbar Snackbar
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-2">
@@ -85,6 +86,53 @@
             </div>
         }
     </MudPaper>
+
+    <MudText Typo="Typo.h5" Class="mb-4 mt-6">便當登記表（Excel）</MudText>
+    <MudPaper Class="pa-4" Style="background-color: var(--bento-panel-bg);">
+        <MudText Typo="Typo.body2">
+            每月 26 日自動加入剛結束的月份（上月 26 日～當月 25 日），一年一個檔案。
+            廠商名稱與單價在「系統設定」修改；之後補登訂單時，請重新產生該月份。
+        </MudText>
+
+        @if (_registerMissing)
+        {
+            <MudAlert Severity="Severity.Warning" Dense Class="mt-3">
+                @_lastClosed.Year 年 @_lastClosed.Month 月的登記表尚未產生
+            </MudAlert>
+        }
+
+        @foreach (var file in _registers)
+        {
+            <div class="d-flex align-center flex-wrap mt-3" style="gap: 4px 12px;">
+                @* download 屬性讓 Blazor 不攔截這個連結，直接下載檔案 *@
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary"
+                    StartIcon="@Icons.Material.Filled.Download"
+                    Href="@($"/admin/register-file/{file.Year}")"
+                    download="@file.Name">
+                    下載 @file.Year 年
+                </MudButton>
+                <MudText Typo="Typo.body2">
+                    更新時間 @file.UpdatedAt.ToString("yyyy/MM/dd HH:mm")
+                </MudText>
+            </div>
+        }
+
+        <MudGrid Class="mt-2">
+            <MudItem xs="12" sm="4">
+                <MudDatePicker Label="重新產生的月份" @bind-Date="_registerMonth"
+                    DateFormat="yyyy/MM" OpenTo="OpenTo.Month"
+                    FixDay="1" MaxDate="@_lastClosed.End" />
+            </MudItem>
+            <MudItem xs="12" sm="4" Class="d-flex align-end">
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary"
+                    StartIcon="@Icons.Material.Filled.Refresh" FullWidth
+                    Disabled="@(_isGenerating || _registerMonth == null)"
+                    OnClick="GenerateRegisterAsync">
+                    @(_isGenerating ? "產生中..." : "產生")
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
 </MudContainer>
 
 @code {
@@ -94,20 +142,63 @@
     private DateTime? _periodEnd;
     private int? _totalOrder;
 
-    // 結算週期：上月 26 日～本月 25 日；過了 25 日自動換到下一期
-    private const int PeriodEndDay = 25;
+    // 便當登記表：只能產生已經結束的週期
+    private readonly SettlementPeriod _lastClosed =
+        SettlementPeriod.LastClosed(AppTime.Today);
+    private List<BentoRegisterService.RegisterFile> _registers = [];
+    private DateTime? _registerMonth;
+    private bool _registerMissing;
+    private bool _isGenerating;
 
     protected override async Task OnInitializedAsync()
     {
-        var today = AppTime.Today;
-        var periodEndMonth = today.Day > PeriodEndDay
-            ? today.AddMonths(1) : today;
-        _periodEnd = new DateTime(periodEndMonth.Year, periodEndMonth.Month,
-            PeriodEndDay);
-        _periodStart = _periodEnd.Value.AddMonths(-1).AddDays(1);
+        var period = SettlementPeriod.Current(AppTime.Today);
+        _periodStart = period.Start;
+        _periodEnd = period.End;
+        _registerMonth = new DateTime(_lastClosed.Year, _lastClosed.Month, 1);
 
         await LoadStats();
         await CalculateTotal();
+        await LoadRegistersAsync();
+    }
+
+    private async Task LoadRegistersAsync()
+    {
+        try
+        {
+            _registers = RegisterService.List();
+            _registerMissing = !await RegisterService.ExistsAsync(_lastClosed);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"讀取登記表失敗：{ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task GenerateRegisterAsync()
+    {
+        if (_isGenerating || _registerMonth is not { } month)
+        {
+            return;
+        }
+
+        _isGenerating = true;
+        try
+        {
+            await RegisterService.GenerateAsync(SettlementPeriod.Of(month));
+            Snackbar.Add($"已產生 {month.Year} 年 {month.Month} 月的登記表",
+                Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"產生失敗：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isGenerating = false;
+        }
+
+        await LoadRegistersAsync();
     }
 
     private async Task OnDateChanged(DateTime? newDate)

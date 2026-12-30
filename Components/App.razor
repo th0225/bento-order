@@ -56,6 +56,45 @@
             }
         };
 
+        // 登入頁（Login.razor 使用）：頁面先以靜態 HTML 顯示，連線完成後 Blazor 會重建表單，
+        // 使用者在那之前的焦點與輸入會消失。先記在記憶體，重建後還原一次就清除
+        window.bentoLogin = (() => {
+            let focusedId = null;
+            let values = {};
+            const isLoginInput = el => el.id?.startsWith('login-');
+            const onFocus = e => {
+                focusedId = isLoginInput(e.target) ? e.target.id : null;
+            };
+            const onInput = e => {
+                if (isLoginInput(e.target)) values[e.target.id] = e.target.value;
+            };
+            document.addEventListener('focusin', onFocus);
+            document.addEventListener('input', onInput);
+
+            return {
+                restore: () => {
+                    document.removeEventListener('focusin', onFocus);
+                    document.removeEventListener('input', onInput);
+
+                    for (const [id, value] of Object.entries(values)) {
+                        const input = document.getElementById(id);
+                        // 重建後使用者已經重新輸入的欄位不要覆蓋
+                        if (!input || input.value) continue;
+                        input.value = value;
+                        // 通知 Blazor 更新綁定的值
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+
+                    if (focusedId && document.activeElement === document.body) {
+                        document.getElementById(focusedId)?.focus();
+                    }
+
+                    focusedId = null;
+                    values = {};
+                }
+            };
+        })();
+
         window.compressImage = async (streamReference, maxWidth, maxHeight, quality) => {
             try {
                 // 修正點：Blazor 的 streamReference 需要這樣讀取成 ArrayBuffer

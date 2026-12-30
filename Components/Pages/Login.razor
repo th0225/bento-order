@@ -21,9 +21,11 @@
             </div>
             
             <MudTextField @bind-Value="_username" Label="使用者帳號"
+                InputId="login-username"
                 Variant="Variant.Outlined" Class="mt-4"
                 Immediate />
             <MudTextField @bind-Value="_password" Label="密碼"
+                InputId="login-password"
                 Variant="Variant.Outlined" InputType="@_passwordInput"
                 Class="mt-4" Adornment="Adornment.End"
                 Immediate AdornmentIcon="@_passwordInputIcon"
@@ -113,12 +115,29 @@
     }
 
     // 已登入時直接導向對應頁面（GlobalState 由 MainLayout 從 cookie 建立）
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && GlobalState.CurrentUser != null)
+        if (!firstRender)
+        {
+            return;
+        }
+
+        if (GlobalState.CurrentUser != null)
         {
             Navigation.NavigateTo(
                 GlobalState.IsAdmin ? "/admin/users" : "/home");
+            return;
+        }
+
+        // 連線完成時 Blazor 會重建預先渲染的表單，還原使用者在那之前的焦點與輸入
+        try
+        {
+            await JS.InvokeVoidAsync("bentoLogin.restore");
+        }
+        catch (Exception ex) when (ex is JSException or
+            JSDisconnectedException or TaskCanceledException)
+        {
+            // 還原失敗不影響登入，使用者重新點選即可
         }
     }
 

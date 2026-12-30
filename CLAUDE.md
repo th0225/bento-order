@@ -50,6 +50,7 @@ dotnet ef migrations add <PascalCase名稱>
 - 事件處理函式中沒有攔截的例外，可能終止整個 circuit，讓畫面失去回應。`MainLayout` 用 `ErrorBoundary` 包住 `@Body`，並有 `#blazor-error-ui` 提示列，但事件處理函式仍應自行攔截例外。
 - 自訂的 JS 都寫在 `App.razor` 的 inline `<script>` 裡：
   - `window.bentoAuth`：登入與登出，只呼叫 API 並回傳結果字串，不保存任何身分資料。
+  - `window.bentoLogin`：登入頁連線完成時，還原使用者在預先渲染階段的焦點與輸入（Blazor 接手時會重建表單）。
   - `window.compressImage`：在瀏覽器端把菜單圖片壓縮成 JPEG。壓縮後的 bytes 會透過 circuit 傳回伺服器，所以 `MaximumReceiveMessageSize` 設為 10MB。
 
 ### 驗證與授權

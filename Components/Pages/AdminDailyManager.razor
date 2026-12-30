@@ -8,13 +8,26 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-2">
     <MudPaper Class="pa-4 mb-2" Style="background-color: var(--bento-panel-bg);">
-        <MudDatePicker Label="選擇日期" Date="_selectedDate"
+        <MudDatePicker DateFormat="yyyy/MM/dd"
+                    TitleDateFormat="M 月 d 日 dddd" Label="選擇日期" Date="_selectedDate"
             PickerVariant="PickerVariant.Dialog"
             DateChanged="OnDateChanged"
             Color="Color.Primary" />
+
+        @* 點選即篩選，數字依選定日期更新 *@
+        <MudChipSet T="OrderFilter" @bind-SelectedValue="_filter"
+            SelectionMode="SelectionMode.SingleSelection" CheckMark
+            Variant="Variant.Outlined" Class="mt-2">
+            <MudChip Value="OrderFilter.All" Color="Color.Primary"
+                Text="@($"全部 {_userOrders.Count}")" />
+            <MudChip Value="OrderFilter.Ordered" Color="Color.Success"
+                Text="@($"已訂 {OrderedCount}")" />
+            <MudChip Value="OrderFilter.Unordered" Color="Color.Error"
+                Text="@($"未訂 {_userOrders.Count - OrderedCount}")" />
+        </MudChipSet>
     </MudPaper>
 
-    <MudTable Items="_userOrders" Hover Dense FixedHeader Height="600px"
+    <MudTable Items="FilteredOrders" Hover Dense FixedHeader Height="600px"
         Style="background-color: var(--bento-panel-bg);">
         <HeaderContent>
             <MudTh>姓名</MudTh>
@@ -53,12 +66,29 @@
                     OnClick="@(() => EditUserOrder(context))" />
             </MudTd>
         </RowTemplate>
+        <NoRecordsContent>
+            <MudText>沒有符合條件的人員</MudText>
+        </NoRecordsContent>
     </MudTable>
 </MudContainer>
 
 @code {
     private DateTime? _selectedDate = AppTime.Today;
     private List<UserOrderDisplay> _userOrders = new();
+
+    private enum OrderFilter { All, Ordered, Unordered }
+
+    // 訂餐狀態篩選，切換日期或修改訂單後維持原本的選擇
+    private OrderFilter _filter = OrderFilter.All;
+
+    private int OrderedCount => _userOrders.Count(o => o.HasOrdered);
+
+    private IEnumerable<UserOrderDisplay> FilteredOrders => _filter switch
+    {
+        OrderFilter.Ordered => _userOrders.Where(o => o.HasOrdered),
+        OrderFilter.Unordered => _userOrders.Where(o => !o.HasOrdered),
+        _ => _userOrders
+    };
 
     protected override async Task OnInitializedAsync()
     {

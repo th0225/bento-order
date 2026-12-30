@@ -169,7 +169,7 @@ public class BentoDbServiceTests : IDisposable
 
         var stats = await _service.GetDailyStatsAsync(date);
         Assert.Equal(["A餐x2", "A餐(不要飯)x1", "A餐(飯多)x1"],
-            stats.Select(s => $"{s.DisplayName}x{s.Count}"));
+            stats.Select(s => $"{RiceOptions.Format(s.MealName, s.Option)}x{s.Count}"));
     }
 
     [Fact]

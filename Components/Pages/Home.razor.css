@@ -1,9 +1,20 @@
 /* Home 專屬樣式（CSS isolation） */
 
 .unordered-info {
-    color: var(--mud-palette-primary);
+    color: var(--bento-primary-text);
+}
+
+/* 截止時間：平時低調，今天還沒訂時才醒目 */
+.cutoff-info {
+    font-size: 0.75rem;
+    font-weight: normal;
+    color: var(--mud-palette-text-secondary);
+}
+
+.today-reminder {
+    color: var(--bento-error-text);
 }
 
 .all-ordered-info {
-    color: var(--mud-palette-success);
+    color: var(--bento-success-text);
 }

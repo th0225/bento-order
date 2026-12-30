@@ -45,17 +45,9 @@ public class BentoReportService
     public static string BuildReportMessage(string title, DateTime date,
         IReadOnlyCollection<OrderCount> stats)
     {
-        var lines = stats.GroupBy(s => s.MealName).Select(meal =>
-        {
-            var options = meal
-                .Where(s => s.Option != RiceOptions.Normal)
-                .Select(s => $"{s.Option}x{s.Count}")
-                .ToList();
-            var detail = options.Count > 0
-                ? $"（{string.Join("、", options)}）"
-                : string.Empty;
-            return $"{meal.Key}x{meal.Sum(s => s.Count)}{detail}";
-        });
+        var lines = MealSubtotal.FromStats(stats).Select(meal =>
+            $"{meal.MealName}x{meal.Count}" +
+            (meal.RiceDetail.Length > 0 ? $"（{meal.RiceDetail}）" : ""));
 
         var content = stats.Count > 0
             ? string.Join("\n", lines)

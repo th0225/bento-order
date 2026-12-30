@@ -9,6 +9,9 @@ public static class OrderLockPolicy
     // 每日截止時間（當天 09:00 後不可修改）
     public const int CutoffHour = 9;
 
+    // 截止時間的顯示文字，例如「09:00」
+    public static string CutoffText => $"{CutoffHour:00}:00";
+
     // lockRecord：該日期在 LockedDates 的紀錄，沒有則為 null
     //   IsLocked = true  → 管理員強制鎖定（例如國定假日）
     //   IsLocked = false → 管理員開放週末（補班日）；不會解除「過去日期」與「截止時間」
@@ -28,7 +31,7 @@ public static class OrderLockPolicy
 
         if (day == now.Date && now.Hour >= CutoffHour)
         {
-            return $"已超過 {CutoffHour:00}:00 截止時間";
+            return $"已超過 {CutoffText} 截止時間";
         }
 
         if (lockRecord != null)

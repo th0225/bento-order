@@ -20,6 +20,18 @@
             {
                 <span class="all-ordered-info">本月可訂的日子都已訂好</span>
             }
+            @if (IsTodayUnordered)
+            {
+                <div class="today-reminder">
+                    今天還沒訂，@OrderLockPolicy.CutoffText 截止
+                </div>
+            }
+            else
+            {
+                <div class="cutoff-info">
+                    每日 @OrderLockPolicy.CutoffText 截止當天訂餐
+                </div>
+            }
         </HeaderInfo>
         <HeaderActions>
             @* 電腦版：文字按鈕；手機版：只有圖示，避免標題列太擠 *@
@@ -111,8 +123,14 @@
     }
 
     // 本月「還可以訂、但還沒訂」的天數（鎖定規則與格子相同）
-    private int UnorderedCount => OrderableDays().Count(date =>
-        !_orders.Any(o => o.OrderDate == date && o.HasMeal));
+    private int UnorderedCount => OrderableDays().Count(IsUnordered);
+
+    // 今天還可以訂但還沒訂（只有顯示本月時才有今天的資料）
+    private bool IsTodayUnordered => OrderableDays()
+        .Any(date => date == AppTime.Today && IsUnordered(date));
+
+    private bool IsUnordered(DateTime date) =>
+        !_orders.Any(o => o.OrderDate == date && o.HasMeal);
 
     private bool HasOrderableDays => OrderableDays().Any();
 

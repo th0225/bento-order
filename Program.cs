@@ -8,8 +8,14 @@ using MudBlazor.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Globalization;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+
+// 日期選擇器等介面一律用繁體中文格式，不受伺服器語系影響
+var culture = CultureInfo.GetCultureInfo("zh-TW");
+CultureInfo.DefaultThreadCurrentCulture = culture;
+CultureInfo.DefaultThreadCurrentUICulture = culture;
 
 var builder = WebApplication.CreateBuilder(args);
 

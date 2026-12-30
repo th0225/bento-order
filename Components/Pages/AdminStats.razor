@@ -7,7 +7,8 @@
 
 <MudContainer MaxWidth="MaxWidth.Medium" Class="mt-2">
     <MudPaper Class="pa-4 mb-2" Style="background-color: var(--bento-panel-bg);">
-        <MudDatePicker Label="選擇日期" Date="_selectedDate"
+        <MudDatePicker DateFormat="yyyy/MM/dd"
+                    TitleDateFormat="M 月 d 日 dddd" Label="選擇日期" Date="_selectedDate"
                     PickerVariant="PickerVariant.Dialog"
                     DateChanged="OnDateChanged"
                     Color="Color.Primary" />
@@ -30,11 +31,19 @@
                 <MudTh>數量</MudTh>
             </HeaderContent>
             <RowTemplate>
-                <MudTd DataLabel="餐點">@context.DisplayName</MudTd>
+                <MudTd DataLabel="餐點">@context.MealName</MudTd>
                 <MudTd DataLabel="數量">
                     <MudText Typo="Typo.h6">@context.Count</MudText>
                 </MudTd>
             </RowTemplate>
+            <FooterContent>
+                <MudTd DataLabel="餐點"><b>總計</b></MudTd>
+                <MudTd DataLabel="數量">
+                    <MudText Typo="Typo.h6" Color="Color.Primary">
+                        <b>@_stats.Sum(s => s.Count)</b>
+                    </MudText>
+                </MudTd>
+            </FooterContent>
         </MudTable>
     }
 
@@ -42,10 +51,12 @@
     <MudPaper Class="pa-4" Style="background-color: var(--bento-panel-bg);">
         <MudGrid >
             <MudItem xs="12" sm="4">
-                <MudDatePicker Label="開始日期" @bind-Date="_periodStart" />
+                <MudDatePicker DateFormat="yyyy/MM/dd"
+                    TitleDateFormat="M 月 d 日 dddd" Label="開始日期" @bind-Date="_periodStart" />
             </MudItem>
             <MudItem xs="12" sm="4">
-                <MudDatePicker Label="結束日期" @bind-Date="_periodEnd" />
+                <MudDatePicker DateFormat="yyyy/MM/dd"
+                    TitleDateFormat="M 月 d 日 dddd" Label="結束日期" @bind-Date="_periodEnd" />
             </MudItem>
             <MudItem xs="12" sm="4" Class="d-flex align-end">
                 <MudButton Variant="Variant.Filled" Color="Color.Secondary"
@@ -78,7 +89,7 @@
 
 @code {
     private DateTime? _selectedDate = AppTime.Today;
-    private List<OrderCount>? _stats;
+    private List<MealSubtotal>? _stats;
     private DateTime? _periodStart;
     private DateTime? _periodEnd;
     private int? _totalOrder;
@@ -114,9 +125,8 @@
 
         try
         {
-            _stats = await BentoDbService.GetDailyStatsAsync(
-                _selectedDate.Value
-            );
+            _stats = MealSubtotal.FromStats(
+                await BentoDbService.GetDailyStatsAsync(_selectedDate.Value));
         }
         catch (Exception ex)
         {

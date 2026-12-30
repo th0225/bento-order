@@ -83,7 +83,7 @@ dotnet ef migrations add <PascalCase名稱>
 - `Orders`：`(UserId, OrderDate)` 唯一，每人每天一筆。`UserId` 沒有外鍵。`MealCount` / `HasMeal` 是計算屬性，統計與「是否已訂」都以它為準。
   - 兩個 owned type：`BentoItem`（餐點 1）存在 `BentoName` / `BentoOption` 欄位，`AdditionalBentoItem`（餐點 2）存在 `AddBentoName` / `AddBentoOption` 欄位。
   - `Option` 是飯量，值定義在 `Models/RiceOptions.cs`（空字串 = 正常、不要飯、飯多、飯少）。舊資料可能有「普」等舊值，讀取時一律經過 `RiceOptions.Normalize`；儲存時由 `BentoDbService` 驗證，沒有餐點就清空飯量。
-  - 每日統計（`GetDailyStatsAsync`）依「餐點＋飯量」分組，統計頁顯示成 `A餐(飯多)`。LINE 訊息（`BentoReportService.BuildReportMessage`）每種餐點一行並附小計，例如 `A餐x8（不要飯x1、飯多x2）`。
+  - 每日統計（`GetDailyStatsAsync`）依「餐點＋飯量」分組，再由 `MealSubtotal.FromStats` 合併成每種餐點的小計與飯量明細；統計頁（只顯示數量，不顯示飯量）與 LINE 訊息（`BentoReportService.BuildReportMessage`，例如 `A餐x8（不要飯x1、飯多x2）`）共用。
 - `LockedDates`：單一日期的鎖定設定，`Date` 唯一，規則見下一節。`Note` 是備註（例如國定假日名稱），顯示在月曆格子；管理員切換鎖定時會保留備註。
   - 國定假日匯入（`Services/HolidayImportService.cs`，在 `/admin/date-manager` 操作）：從政府資料開放平臺（資料集 14718「中華民國政府行政機關辦公日曆表」）下載該年度 CSV，或由管理員上傳同一份 CSV。平日放假 → `IsLocked = true`，週末上班（補班）→ `IsLocked = false`，其他日期不動。
 - `SystemConfig`：key/value 設定，`Key` 唯一，可用的 key 定義在 `Models/AppConstants.cs` 的 `ConfigKeys`（LINE Token、兩個群組 ID、每日統計標題）。
@@ -171,6 +171,8 @@ dotnet ef migrations add <PascalCase名稱>
 6. 角色與 `SystemConfig` 的 key 一律用 `Models/AppConstants.cs` 的 `Roles` / `ConfigKeys`，不要再寫字串。新增的常數也放在那裡。
 7. 樣式規則：
    - 有亮色與暗色兩種主題，**不要寫死色碼**：優先用 MudBlazor 的 `var(--mud-palette-*)`（`MainLayout.razor` 的 `CustomTheme` 定義 `PaletteLight` 與 `PaletteDark`）；MudBlazor 沒有的顏色，在 `wwwroot/app.css` 開頭的 `--bento-*` 變數新增亮色與暗色兩個值（`:root` 與 `:root.bento-dark`）。
+   - 橘、綠、紅的**文字**用 `--bento-primary-text` / `--bento-success-text` / `--bento-error-text`（對比至少 4.5:1），不要直接用 `--mud-palette-primary` 等當文字色；底色、邊框、圖示才用後者。
+   - 介面語系在 `Program.cs` 固定為 zh-TW；日期顯示為 `yyyy/MM/dd`，`MudDatePicker` 要設 `DateFormat`。
    - 主題切換：AppBar 的按鈕 → `GlobalState.SetDarkMode` + JS `bentoTheme.set`（寫入 `bento-theme` cookie、切換 `<html>` 的 `bento-dark` class）。`App.razor` 讀 cookie 讓伺服器直接輸出對應主題；沒有 cookie 時跟隨系統設定。
    - 元件專屬的 CSS 放在 `元件名.razor.css`。`::deep` 只在 `.razor.css` 裡有效；寫在元件內的 `<style>` 會變成全域樣式，而且每個實例都會重複插入。
    - 手機版斷點沿用 960px 與 MudBlazor 的 `d-md-*` 類別。

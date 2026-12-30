@@ -56,7 +56,7 @@
 .saved-check {
     font-size: 0.7rem;
     font-weight: bold;
-    color: var(--mud-palette-success);
+    color: var(--bento-success-text);
     white-space: nowrap;
 }
 
@@ -80,6 +80,8 @@
 }
 
 .today-tag {
+    margin-left: 6px;      /* 與「✓ 已儲存」保持間距 */
+    flex-shrink: 0;
     font-size: 0.65rem;
     background-color: var(--bento-today-bg);
     color: var(--bento-today-text);
@@ -101,7 +103,7 @@
     margin: 0 6px;
     font-size: 0.7rem;
     font-weight: bold;
-    color: var(--mud-palette-error);
+    color: var(--bento-error-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -109,7 +111,7 @@
 
 /* 開放的日子（例如補班日） */
 .day-note-open {
-    color: var(--mud-palette-success);
+    color: var(--bento-success-text);
 }
 
 .meal-section {
@@ -145,12 +147,12 @@
 }
 
 .cancel-second:hover {
-    color: var(--mud-palette-error);
+    color: var(--bento-error-text);
 }
 
 /* 餐點1選單中的「新增第二份餐點」 */
 .add-second {
-    color: var(--mud-palette-primary);
+    color: var(--bento-primary-text);
     font-weight: bold;
 }
 

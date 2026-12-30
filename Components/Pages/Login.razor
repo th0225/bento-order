@@ -42,12 +42,17 @@
                 FullWidth="true" Size="Size.Large"
                 Class="mt-6 py-3 rounded-lg"
                 ButtonType="ButtonType.Button" OnClick="HandleLogin"
-                Disabled="@_isLoggingIn">
+                Disabled="@(_isLoggingIn || !RendererInfo.IsInteractive)">
                 @if (_isLoggingIn)
                 {
                     <MudProgressCircular Size="Size.Small"
                         Indeterminate="true" Class="mr-2" />
                     <span>登入中...</span>
+                }
+                else if (!RendererInfo.IsInteractive)
+                {
+                    @* 預先渲染的靜態畫面：連線完成前按鈕沒有作用 *@
+                    <span>連線中...</span>
                 }
                 else
                 {
